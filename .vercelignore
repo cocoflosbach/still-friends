@@ -1,0 +1,8 @@
+work/
+.wrangler/
+.sites-runtime/
+.vinext/
+dist/
+.env*
+.dev.vars*
+.git/

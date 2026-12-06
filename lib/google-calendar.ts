@@ -1,0 +1,13 @@
+import 'server-only';
+import {connections} from '../db/schema';
+import {getDb} from '../db';
+import {and,eq} from 'drizzle-orm';
+export function config(){return {clientId:process.env.GOOGLE_CLIENT_ID,clientSecret:process.env.GOOGLE_CLIENT_SECRET,redirect:process.env.GOOGLE_REDIRECT_URI,key:process.env.CALENDAR_ENCRYPTION_KEY};}
+export function configured(){const c=config();return !!(c.clientId&&c.clientSecret&&c.redirect&&c.key&&/^[0-9a-f]{64}$/i.test(c.key));}
+async function key(){const k=config().key;if(!k||!/^[0-9a-f]{64}$/i.test(k))throw Error('Calendar connection is not configured.');return crypto.subtle.importKey('raw',Uint8Array.from(k.match(/../g)!,x=>parseInt(x,16)),{name:'AES-GCM'},false,['encrypt','decrypt']);}
+function b64(b:Uint8Array){return btoa(String.fromCharCode(...b))}function unb64(s:string){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+export async function seal(value:unknown){const iv=crypto.getRandomValues(new Uint8Array(12));const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(),new TextEncoder().encode(JSON.stringify(value)));return b64(iv)+'.'+b64(new Uint8Array(cipher));}
+export async function unseal(value:string){const [iv,cipher]=value.split('.');return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(iv)},await key(),unb64(cipher))));}
+export async function connection(user:string){const [r]=await getDb().select().from(connections).where(and(eq(connections.user,user),eq(connections.id,'google:'+user)));return r;}
+export async function accessToken(user:string){const row=await connection(user);if(!row)throw Error('Connect Google Calendar first.');const token=await unseal(row.secret);if(token.expires>Date.now()+60000)return token.access;const c=config();const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:c.clientId!,client_secret:c.clientSecret!,refresh_token:token.refresh,grant_type:'refresh_token'})});const j:any=await r.json();if(!r.ok||!j.access_token)throw Error('Google connection expired. Disconnect and reconnect.');token.access=j.access_token;token.expires=Date.now()+j.expires_in*1000;await getDb().update(connections).set({secret:await seal(token)}).where(eq(connections.id,row.id));return token.access;}
+export async function googleJSON(token:string,path:string){const r=await fetch('https://www.googleapis.com/calendar/v3/'+path,{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error(r.status===401?'Reconnect Google Calendar.':'Google could not load this calendar. Please try again.');return r.json() as Promise<any>;}
