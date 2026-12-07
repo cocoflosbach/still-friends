@@ -1,1 +1,4 @@
-self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('push',event=>{if(!event.data)return;let payload;try{payload=event.data.json()}catch{return}event.waitUntil(self.registration.showNotification(payload.title||'Still Friends?',{body:payload.body||'A little friendship care awaits.',icon:'/icon-192.png',badge:'/icon-192.png',tag:payload.id||'friendship-reminder',data:{url:'/?clubhouse=1'}}))});
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const all=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of all){if(new URL(client.url).origin===self.location.origin){await client.navigate('/?clubhouse=1');return client.focus()}}return self.clients.openWindow('/?clubhouse=1')})())});

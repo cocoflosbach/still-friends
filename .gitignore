@@ -46,3 +46,5 @@ yarn-error.log*
 !.env.example
 # Vercel local project link
 .vercel/
+
+.next-verify/

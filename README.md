@@ -70,4 +70,15 @@ At migration time, the original clubs, members, private dates and calendar conne
 
 ## Current product limits
 
-Calendar import is on demand, not continuous sync. Event times are retained in source details but the UI displays dates. Message capture is a conservative on-device English date parser with mandatory review. No automatic push/email reminders, payments or penalties are enabled. Source calendar cancellations do not automatically remove saved dates.
+Calendar import is on demand, not continuous sync. Event times are retained in source details but the UI displays dates. Message capture is a conservative on-device English date parser with mandatory review. Group occasions now have an in-app reminder worker and opt-in web-push delivery; hosting and device setup are required before delivery. Email notifications and payment collection are not enabled. Source calendar cancellations do not automatically remove saved dates.
+
+
+## Friendship clubhouse
+
+Open **The game** to try introductions, persona selection and crowning, important occasions with preparation steps, agreed pacts and invoice-style redemptions. The sample circle includes a graduation and a loving invoice. **Preview as** switches demo roles only; it never impersonates a real account.
+
+Saved circles use authenticated membership checks. Existing circles gain the new features without changing their old missions or importing private dates into groups. Game records use the existing versioned circle data; notification subscriptions and inbox records have their own PostgreSQL migration.
+
+`npm run test` now covers the game's consent, attendance, invoice and waiver rules plus reminder timing and quiet hours. With the dev server running, `node tests/accounts.integration.mjs` tests the full authenticated group/event/invoice flow, private-date isolation and notification access; when a local `CRON_SECRET` is configured it also checks worker deduplication and inbox isolation. Test records are removed afterward.
+
+See `VERCEL_DEPLOYMENT.md` for reminder setup and pilot limitations. Production-build verification can use `NEXT_DIST_DIR=.next-verify npm run build` while the local dev server stays on its normal build directory.
